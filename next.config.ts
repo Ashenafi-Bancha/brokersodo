@@ -15,6 +15,9 @@ const dockerBuild = process.env.DOCKER_BUILD === "1";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Large server-only SDKs are loaded from node_modules at run time instead of bundled:
+  // it keeps the build under the build server's memory limit.
+  serverExternalPackages: ["@anthropic-ai/sdk", "@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner"],
   // Docker image: small self-contained server. Lint and types are checked before pushing.
   ...(dockerBuild ? { output: "standalone" as const, eslint: { ignoreDuringBuilds: true }, typescript: { ignoreBuildErrors: true } } : {}),
   // Files read at runtime by the per-listing Open Graph image route.
@@ -40,6 +43,11 @@ const nextConfig: NextConfig = {
       allowedOrigins: ["brokersodo.com", "www.brokersodo.com", "*.app.aletcloud.com"],
     },
     optimizePackageImports: ["lucide-react", "framer-motion", "recharts"],
+  },
+  webpack(config, { dev }) {
+    // Docker builds start fresh every time, so webpack's cache only costs memory there.
+    if (dockerBuild && !dev) config.cache = false;
+    return config;
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
