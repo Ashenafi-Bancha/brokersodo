@@ -80,6 +80,7 @@ export async function SiteFooter() {
               ["/tutors/join", tn("becomeTutor")],
               ["/talent", tn("findTalent")],
               ["/stores", tn("stores")],
+              ["/offices", tn("offices")],
               ["/wanted", tn("wanted")],
               ["/saved", tn("saved")],
               ["/how-it-works", tn("howItWorks")],

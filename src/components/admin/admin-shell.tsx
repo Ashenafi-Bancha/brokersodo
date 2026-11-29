@@ -29,6 +29,7 @@ import {
   UserRound,
   Store,
   MessageCircle,
+  Landmark,
   type LucideIcon,
 } from "lucide-react";
 import { ADMIN_NAV } from "./nav-items";
@@ -61,10 +62,11 @@ const ICONS: Record<string, LucideIcon> = {
   UserRound,
   Store,
   MessageCircle,
+  Landmark,
 };
 
 type Me = { name: string; email: string; role: "ADMIN" | "BROKER" };
-type Counts = { submissions: number; inquiries: number; wanted: number; jobs: number; tutors: number; tutorRequests: number; talentRequests: number; reviews: number; seekers: number; companies: number; stores: number; chats: number };
+type Counts = { submissions: number; inquiries: number; wanted: number; jobs: number; tutors: number; tutorRequests: number; talentRequests: number; reviews: number; seekers: number; companies: number; stores: number; chats: number; offices: number };
 
 function NavList({ me, counts, onNavigate }: { me: Me; counts: Counts; onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -83,6 +85,7 @@ function NavList({ me, counts, onNavigate }: { me: Me; counts: Counts; onNavigat
     "/admin/members": counts.companies,
     "/admin/stores": counts.stores,
     "/admin/chats": counts.chats,
+    "/admin/offices": counts.offices,
   };
   return (
     <nav aria-label="Admin" className="flex flex-col gap-5">

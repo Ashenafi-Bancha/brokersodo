@@ -60,8 +60,8 @@ export function MainNav({ categories }: { categories: NavCategory[] }) {
       {page("/tutors", t("tutors"))}
       {page("/talent", t("talent"))}
       {page("/stores", t("stores"))}
+      {page("/offices", t("offices"))}
       {page("/wanted", t("wanted"))}
-      {page("/about", t("about"))}
       {page("/contact", t("contact"))}
     </nav>
   );

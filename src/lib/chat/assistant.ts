@@ -4,6 +4,8 @@ import { formatETB } from "@/lib/format";
 import { searchListings, getFaqs, getSiteSettings } from "@/server/queries/public";
 import { searchJobs, searchTalent, searchTutors } from "@/server/queries/jobs";
 import { searchStores } from "@/server/queries/stores";
+import { searchOffices } from "@/server/queries/offices";
+import { formatTime, groupDays, hasHours, parseHours } from "@/lib/offices";
 import en from "../../../messages/en.json";
 import { buildMessages, type ChatHistory } from "./messages";
 
@@ -34,6 +36,7 @@ What BrokerSodo does:
 - Jobs at /jobs (post a job at /jobs/post), skilled people at /talent, talent profiles at /jobs/talent-pool.
 - Tutors at /tutors (ask for a tutor at /tutors/request, become a tutor at /tutors/join).
 - Business stores at /stores: shops, salons, hotels, restaurants, cafes and lounges with their items and prices.
+- Government offices at /offices: each office's services, documents to bring, fees, phone numbers, office hours and map location (kebele, woreda, revenue, land, ID cards, passports, courts and more). BrokerSodo is not a government office.
 - Free accounts at /account to follow applications, profiles, jobs and stores.
 
 How to answer:
@@ -58,7 +61,7 @@ const words = (q: string) =>
 export async function siteDataFor(question: string): Promise<string> {
   const q = words(question).join(" ");
   const safe = <T,>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
-  const [settings, listings, jobs, stores, tutors, talent, faqs] = await Promise.all([
+  const [settings, listings, jobs, stores, tutors, talent, faqs, offices] = await Promise.all([
     safe(getSiteSettings(), null),
     q ? safe(searchListings({ q, pageSize: 5 }), null) : Promise.resolve(null),
     q ? safe(searchJobs({ q }), null) : Promise.resolve(null),
@@ -66,6 +69,7 @@ export async function siteDataFor(question: string): Promise<string> {
     safe(searchTutors({}), null),
     q ? safe(searchTalent({ q }), null) : Promise.resolve(null),
     safe(getFaqs(8), []),
+    q ? safe(searchOffices({ q }), []) : Promise.resolve([]),
   ]);
   const out: string[] = [];
   if (settings) out.push(`Contact: phone ${settings.phonePrimary}; Telegram @${settings.telegramUsername}; WhatsApp ${settings.whatsappNumber}.`);
@@ -92,6 +96,19 @@ export async function siteDataFor(question: string): Promise<string> {
   if (talent?.items.length) {
     out.push(`Skilled people matching "${q}":`);
     for (const p of talent.items.slice(0, 4)) out.push(`- ${p.displayName} | ${p.profession} | /talent/${p.slug}`);
+  }
+  if (offices.length) {
+    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    out.push(`Government offices matching "${q}" (times are Ethiopian local time):`);
+    for (const o of offices.slice(0, 5)) {
+      const hours = hasHours(o.hours)
+        ? groupDays(parseHours(o.hours))
+            .filter((g) => !g.day.closed)
+            .map((g) => `${days[g.from]}${g.to > g.from ? "-" + days[g.to] : ""} ${formatTime(g.day.open, "en")}-${formatTime(g.day.close, "en")}${g.day.breakStart ? ` (lunch ${formatTime(g.day.breakStart, "en")}-${formatTime(g.day.breakEnd!, "en")})` : ""}`)
+            .join(", ")
+        : "hours not listed";
+      out.push(`- ${o.nameEn} | phone ${o.phones.join(", ") || "not listed"} | ${o.addressEn ?? o.area?.nameEn ?? "Wolaita Sodo"} | ${hours} | ${o._count.services} services | /offices/${o.slug}`);
+    }
   }
   if (faqs.length) {
     out.push("FAQ:");

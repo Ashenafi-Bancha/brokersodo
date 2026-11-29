@@ -143,6 +143,7 @@ model Area {
   tutorRequests TutorRequest[]
   companies     Company[]
   stores        Store[]
+  govOffices    GovOffice[]
 
   @@index([sortOrder])
 }
@@ -1022,4 +1023,74 @@ model ChatMessage {
   createdAt      DateTime         @default(now())
 
   @@index([conversationId, createdAt])
+}
+
+/**
+ * ---------------- Government offices ----------------
+ * A public directory staff maintain: services, phones, hours and the exact location.
+ */
+model GovOffice {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  nameEn        String
+  nameAm        String?
+  /// KEBELE, WOREDA, REVENUE, LAND, COURT, ... (src/lib/offices.ts)
+  category      String
+  descriptionEn String    @default("")
+  descriptionAm String?
+  phones        String[]  @default([])
+  email         String?
+  website       String?
+  addressEn     String?
+  addressAm     String?
+  areaId        String?
+  area          Area?     @relation(fields: [areaId], references: [id], onDelete: SetNull)
+  /// Exact location (public offices, so a real pin is shown)
+  lat           Float?
+  lng           Float?
+  /// Seven days, Monday first: { closed, open, close, breakStart?, breakEnd? } in 24h "HH:MM"
+  hours         Json      @default("[]")
+  hoursNoteEn   String?
+  hoursNoteAm   String?
+  isActive      Boolean   @default(true)
+  featured      Boolean   @default(false)
+  /// When staff last confirmed the details
+  verifiedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  services GovService[]
+  reports  GovOfficeReport[]
+
+  @@index([isActive, category])
+  @@index([areaId, isActive])
+}
+
+model GovService {
+  id           String    @id @default(cuid())
+  officeId     String
+  office       GovOffice @relation(fields: [officeId], references: [id], onDelete: Cascade)
+  nameEn       String
+  nameAm       String?
+  /// Documents to bring, one per line
+  requirements String?
+  fee          String?
+  duration     String?
+  sortOrder    Int       @default(0)
+
+  @@index([officeId, sortOrder])
+}
+
+/// A visitor telling us something on an office page is wrong. Private: staff only.
+model GovOfficeReport {
+  id        String    @id @default(cuid())
+  officeId  String
+  office    GovOffice @relation(fields: [officeId], references: [id], onDelete: Cascade)
+  message   String
+  name      String?
+  phone     String?
+  resolved  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  @@index([resolved, createdAt(sort: Desc)])
 }
