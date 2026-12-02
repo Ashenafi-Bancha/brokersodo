@@ -368,6 +368,23 @@ li:nth-child(4n + 4)[data-reveal] {
   animation: bs-fade-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: var(--d, 0ms);
 }
+/* Hero vehicles tile: the car and the motorbike take turns (reduced motion: the car stays). */
+@keyframes bs-swap {
+  0%,
+  42% {
+    opacity: 0;
+  }
+  50%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.bs-swap {
+  animation: bs-swap 10s ease-in-out 2s infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -126,15 +126,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <ul className="bs-fade-in hidden grid-cols-2 gap-3 [--d:200ms] lg:grid">
             {(
               [
-                ["phone-1.webp", "tileSmall", "/c/electronics", "mt-8"],
-                ["bajaj-1.webp", "tileVehicles", "/c/motorbikes-bajaj", ""],
-                ["house-1.webp", "tileHomes", "/c/houses", "mt-8"],
-                ["land-1.webp", "tileLand", "/c/land", ""],
+                ["hero-phone.webp", "tileSmall", "/c/electronics", "mt-8", null],
+                ["hero-car.webp", "tileVehicles", "/c/vehicles", "", "hero-motorbike.webp"],
+                ["hero-house.webp", "tileHomes", "/c/houses", "mt-8", null],
+                ["hero-land.webp", "tileLand", "/c/land", "", null],
               ] as const
-            ).map(([img, label, href, offset]) => (
+            ).map(([img, label, href, offset, alt2]) => (
               <li key={img} className={offset}>
                 <Link prefetch={false} href={href} className="group relative block aspect-[4/3] overflow-hidden rounded-card shadow-card">
-                  <Image src={`/placeholders/${img}`} alt="" fill sizes="240px" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <Image src={`/hero/${img}`} alt="" fill sizes="240px" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                  {alt2 && <Image src={`/hero/${alt2}`} alt="" fill sizes="240px" className="bs-swap object-cover opacity-0 transition-transform duration-500 group-hover:scale-105" />}
                   <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-900/85 to-transparent px-3 pt-8 pb-2.5 text-sm font-bold text-white">{th(label)}</span>
                 </Link>
               </li>
