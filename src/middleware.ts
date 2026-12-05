@@ -24,6 +24,15 @@ const adminGuard = auth((req) => {
 /** Auth runs on /admin only: public pages stay cookie-free so CDNs and the back/forward cache can serve them. */
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
   const { pathname } = req.nextUrl;
+  // One address for search engines: www.brokersodo.com → brokersodo.com (permanent).
+  const host = req.headers.get("host") ?? "";
+  if (host.startsWith("www.")) {
+    const url = new URL(req.url);
+    url.host = host.slice(4);
+    url.protocol = "https:";
+    url.port = "";
+    return NextResponse.redirect(url, 308);
+  }
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return (adminGuard as unknown as (r: NextRequest, e: NextFetchEvent) => Promise<Response>)(req, event);
   }

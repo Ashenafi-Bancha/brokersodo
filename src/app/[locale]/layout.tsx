@@ -57,6 +57,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     },
     twitter: { card: "summary_large_image", title, description, images: ["/og-image-1200x630.png"] },
     formatDetection: { telephone: false },
+    // Search Console / Bing Webmaster ownership codes, set in the host's environment variables.
+    verification: {
+      google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+      other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+    },
   };
 }
 
@@ -87,12 +92,27 @@ export default async function LocaleLayout({
     address: {
       "@type": "PostalAddress",
       addressLocality: "Wolaita Sodo",
+      addressRegion: "Wolaita Zone, South Ethiopia",
       addressCountry: "ET",
     },
+    geo: { "@type": "GeoCoordinates", latitude: 6.8556, longitude: 37.7508 },
     areaServed: [
       { "@type": "City", name: "Wolaita Sodo" },
+      { "@type": "AdministrativeArea", name: "Wolaita Zone" },
     ],
     sameAs: [settings.facebookUrl, settings.tiktokUrl, settings.instagramUrl, settings.youtubeUrl].filter(Boolean),
+  };
+
+  // Tells Google the site's name (shown above results) in both languages.
+  const siteLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${siteUrl()}/#website`,
+    name: "BrokerSodo",
+    alternateName: ["Broker Sodo", "ብሮከርሶዶ", "Sodo Deals"],
+    url: siteUrl(locale === "am" ? "/am" : ""),
+    inLanguage: locale === "am" ? "am" : "en",
+    publisher: { "@id": `${siteUrl()}/#org` },
   };
 
   return (
@@ -123,6 +143,7 @@ export default async function LocaleLayout({
           </Providers>
         </NextIntlClientProvider>
         <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdScript(orgLd)} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdScript(siteLd)} />
       </body>
     </html>
   );
