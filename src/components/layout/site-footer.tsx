@@ -82,6 +82,7 @@ export async function SiteFooter() {
               ["/stores", tn("stores")],
               ["/offices", tn("offices")],
               ["/wanted", tn("wanted")],
+              ["/account", tn("account")],
               ["/saved", tn("saved")],
               ["/how-it-works", tn("howItWorks")],
               ["/about", tn("about")],
