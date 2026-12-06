@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowRight, BadgeCheck, Briefcase, CalendarCheck, Eye, GraduationCap, Handshake, Megaphone, PhoneCall, Quote, Search, Send, Star, UsersRound, Wallet } from "lucide-react";
+import { ArrowRight, BadgeCheck, Briefcase, KeyRound, Landmark, Plus, Store as StoreIcon, Tag, CalendarCheck, Eye, GraduationCap, Handshake, Megaphone, PhoneCall, Quote, Search, Send, Star, UsersRound, Wallet } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Container, SectionHeading } from "@/components/ui/misc";
 import { CategoryIcon } from "@/components/layout/brand";
-import { HeroSearch } from "@/components/home/hero-search";
 import { Carousel } from "@/components/home/carousel";
 import { Counter } from "@/components/home/stats-band";
 import { FaqList } from "@/components/home/faq-list";
@@ -14,7 +13,6 @@ import { ListingCard, ListingGrid } from "@/components/listings/listing-card";
 import { JobCard, TutorCard } from "@/components/jobs/cards";
 import { getFeaturedTutors, getJobCounts, getLatestJobs, getTutorCount } from "@/server/queries/jobs";
 import {
-  getAreas,
   getCategories,
   getFaqs,
   getFeaturedListings,
@@ -25,9 +23,9 @@ import {
   getStats,
   getTestimonials,
 } from "@/server/queries/public";
-import { alternates } from "@/lib/seo";
+import { alternates, localePath } from "@/lib/seo";
 import { localized } from "@/lib/utils";
-import { ScopedIntl } from "@/components/scoped-intl";
+
 
 export const revalidate = 600;
 
@@ -39,7 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const [t, th, tj, tt, tn, settings, categories, areas, featured, latest, rentals, vehicles, sold, stats, testimonials, faqs, jobs, jobCounts, tutors, tutorCount] = await Promise.all([
+  const [t, th, tj, tt, tn, settings, categories, featured, latest, rentals, vehicles, sold, stats, testimonials, faqs, jobs, jobCounts, tutors, tutorCount] = await Promise.all([
     getTranslations("home"),
     getTranslations("hero"),
     getTranslations("jobs"),
@@ -47,7 +45,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     getTranslations("nav"),
     getSiteSettings(),
     getCategories(),
-    getAreas(),
     getFeaturedListings(6),
     getLatestListings(4),
     getListingsByCategorySlugs(["house-rent"], 4, "RENT"),
@@ -98,24 +95,70 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 <p className="bs-rise mt-5 hidden max-w-xl text-lg leading-relaxed text-fg-2 [--d:80ms] sm:block">{heroSubtitle}</p>
               </>
             )}
-            <div className="bs-rise mt-5 [--d:160ms] sm:mt-7">
-              <ScopedIntl namespaces={["hero"]}>
-                <HeroSearch
-                  categories={topCats.map((c) => ({ slug: c.slug, name: localized(c, "name", locale) }))}
-                  areas={areas.map((a) => ({ slug: a.slug, name: localized(a, "name", locale) }))}
+            {/* One search field: the filters live on the listings page. Plain GET form, works without JavaScript. */}
+            <form action={localePath(locale, "/listings")} method="get" role="search" className="bs-rise mt-5 [--d:160ms] sm:mt-7">
+              <label htmlFor="hero-q" className="sr-only">
+                {th("keyword")}
+              </label>
+              <div className="flex items-center gap-1 rounded-pill border border-line bg-surface p-1.5 shadow-card transition-shadow focus-within:shadow-pop focus-within:ring-3 focus-within:ring-yellow-500/60">
+                <Search aria-hidden className="ms-2.5 size-5 shrink-0 text-muted" />
+                <input
+                  id="hero-q"
+                  name="q"
+                  type="search"
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  placeholder={th("keywordPlaceholder")}
+                  className="min-h-11 min-w-0 flex-1 bg-transparent px-1.5 text-[15px] text-fg outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
                 />
-              </ScopedIntl>
+                <button type="submit" className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill bg-red-500 px-4 font-bold text-white transition-colors hover:bg-red-600 sm:px-6">
+                  {th("search")}
+                </button>
+              </div>
+            </form>
+            <div className="bs-rise mt-3 grid grid-cols-2 gap-2 [--d:200ms] sm:mt-4 sm:flex sm:gap-3">
+              <Button asChild className="sm:min-h-13 sm:px-7">
+                <Link prefetch={false} href="/listings">
+                  {th("ctaBrowse")} <ArrowRight />
+                </Link>
+              </Button>
+              <Button asChild variant="secondary" className="sm:min-h-13 sm:px-7">
+                <Link prefetch={false} href="/sell">
+                  <Plus /> {tn("sellWithUs")}
+                </Link>
+              </Button>
             </div>
-            <p className="mt-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-fg-2">
-              <span>{th("alsoOn")}</span>
-              <Link prefetch={false} href="/jobs" className="inline-flex min-h-9 items-center gap-1.5 rounded-pill bg-yellow-500 px-3 font-bold text-navy-900 hover:bg-yellow-400">
-                <Briefcase className="size-4" aria-hidden /> {th("jobsLink")}
-              </Link>
-              <Link prefetch={false} href="/tutors" className="inline-flex min-h-9 items-center gap-1.5 rounded-pill bg-yellow-500 px-3 text-navy-900 hover:bg-yellow-400">
-                <GraduationCap className="size-4" aria-hidden /> {th("tutorsLink")}
-              </Link>
-            </p>
-            <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-fg-2">
+            <nav aria-label={th("quickTitle")} className="bs-rise mt-7 [--d:240ms] lg:hidden">
+              <h2 className="mb-2.5 text-sm font-bold text-fg-2">{th("quickTitle")}</h2>
+              <ul className="grid grid-cols-4 gap-2 sm:gap-3">
+                {(
+                  [
+                    [Tag, "/listings?deal=sale", tn("buy")],
+                    [KeyRound, "/listings?deal=rent", tn("rent")],
+                    [Briefcase, "/jobs", tn("jobs")],
+                    [GraduationCap, "/tutors", tn("tutors")],
+                    [UsersRound, "/talent", tn("talent")],
+                    [StoreIcon, "/stores", tn("stores")],
+                    [Landmark, "/offices", tn("offices")],
+                    [Megaphone, "/wanted", tn("wanted")],
+                  ] as const
+                ).map(([Icon, href, label]) => (
+                  <li key={href}>
+                    <Link
+                      prefetch={false}
+                      href={href}
+                      className="group flex h-full flex-col items-center gap-1.5 rounded-card bg-surface px-1 py-3 text-center shadow-card transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-pop"
+                    >
+                      <span className="grid size-11 place-items-center rounded-[14px] bg-yellow-100 text-navy-900 transition-colors group-hover:bg-yellow-500 dark:bg-navy-700 dark:text-yellow-400 dark:group-hover:text-navy-900">
+                        <Icon className="size-5" aria-hidden />
+                      </span>
+                      <span className="text-xs leading-tight font-semibold text-fg sm:text-sm">{label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] font-semibold text-fg-2">
               {(["trust1", "trust2", "trust3"] as const).map((k) => (
                 <li key={k} className="inline-flex items-center gap-1.5">
                   <BadgeCheck className="size-4 text-sold" aria-hidden /> {th(k)}
@@ -145,22 +188,24 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </section>
 
       {/* 2. Categories */}
-      <Container className="py-14 sm:py-20">
+      <Container className="py-10 sm:py-20">
         <SectionHeading title={t("categoriesTitle")} subtitle={t("categoriesSubtitle")} />
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
           {topCats.map((c) => (
             <li key={c.id}>
               <Link
                 prefetch={false}
                 href={`/c/${c.slug}`}
                 data-reveal
-                className="group flex h-full flex-col items-center gap-3 rounded-card bg-surface p-5 text-center shadow-card transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-pop"
+                className="group flex h-full items-center gap-3 rounded-card bg-surface p-3 shadow-card transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-pop sm:flex-col sm:p-5 sm:text-center"
               >
-                <span className="grid size-16 place-items-center rounded-[18px] bg-yellow-100 transition-colors group-hover:bg-yellow-500 dark:bg-navy-700">
-                  <CategoryIcon icon={c.icon} className="size-10" />
+                <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-yellow-100 transition-colors group-hover:bg-yellow-500 sm:size-16 sm:rounded-[18px] dark:bg-navy-700">
+                  <CategoryIcon icon={c.icon} className="size-7 sm:size-10" />
                 </span>
-                <span className="font-bold text-fg">{localized(c, "name", locale)}</span>
-                <span className="text-xs font-medium text-muted">{t("listingsCount", { count: c.count })}</span>
+                <span className="min-w-0">
+                  <span className="block text-sm leading-snug font-bold text-fg sm:text-base">{localized(c, "name", locale)}</span>
+                  {c.count > 0 && <span className="mt-0.5 block text-xs font-medium text-muted">{t("listingsCount", { count: c.count })}</span>}
+                </span>
               </Link>
             </li>
           ))}
@@ -174,8 +219,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <SectionHeading title={tj("homeTitle")} subtitle={tj("homeSubtitle")} action={<ViewAll href="/jobs" label={tj("viewAll")} />} />
             {jobs.length > 0 ? (
               <ul className="grid grid-cols-1 gap-3">
-                {jobs.map((j) => (
-                  <li key={j.id}>
+                {jobs.map((j, i) => (
+                  <li key={j.id} className={i >= 2 ? "hidden sm:block" : undefined}>
                     <JobCard job={j} />
                   </li>
                 ))}
@@ -183,7 +228,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             ) : (
               <EmptyBand icon={<Briefcase className="size-7" />} title={tj("emptyTitle")} body={tj("emptyBody")} />
             )}
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               <Button asChild size="sm">
                 <Link prefetch={false} href="/jobs/post">
                   {tj("postJob")}
@@ -194,13 +239,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {tj("joinPool")}
                 </Link>
               </Button>
-              <Button asChild size="sm" variant="outline">
+              <Button asChild size="sm" variant="outline" className="col-span-2">
                 <Link prefetch={false} href="/talent">
                   <UsersRound /> {tn("findTalent")}
                 </Link>
               </Button>
               {jobCounts.graduate > 0 && (
-                <Button asChild size="sm" variant="ghost">
+                <Button asChild size="sm" variant="ghost" className="col-span-2">
                   <Link prefetch={false} href="/jobs?for=GRADUATE">
                     {tj("forGraduates")} ({jobCounts.graduate})
                   </Link>
@@ -212,8 +257,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <SectionHeading title={tt("homeTitle")} subtitle={tt("homeSubtitle")} action={tutorCount > 0 ? <ViewAll href="/tutors" label={tt("viewAll")} /> : undefined} />
             {tutors.length > 0 ? (
               <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {tutors.map((tu) => (
-                  <li key={tu.id}>
+                {tutors.map((tu, i) => (
+                  <li key={tu.id} className={i >= 2 ? "hidden sm:block" : undefined}>
                     <TutorCard tutor={tu} />
                   </li>
                 ))}
@@ -221,7 +266,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             ) : (
               <EmptyBand icon={<GraduationCap className="size-7" />} title={tt("emptyTitle")} body={tt("emptyBody")} />
             )}
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               <Button asChild size="sm">
                 <Link prefetch={false} href="/tutors/request">
                   {tt("requestTutor")}

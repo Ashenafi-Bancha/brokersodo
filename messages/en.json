@@ -76,7 +76,9 @@
     "tutorsLink": "Find a tutor",
     "mobileTitle": "Every deal in",
     "mobileTitleHighlight": "Wolaita Sodo",
-    "mobileSubtitle": "From phones to plots, jobs to tutors. One trusted place for every deal in Sodo."
+    "mobileSubtitle": "From phones to plots, jobs to tutors. One trusted place for every deal in Sodo.",
+    "ctaBrowse": "Browse deals",
+    "quickTitle": "What do you need today?"
   },
   "home": {
     "categoriesTitle": "Browse by category",
