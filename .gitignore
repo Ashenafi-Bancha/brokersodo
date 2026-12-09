@@ -47,3 +47,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 !.env.example
+
+# email previews (npm run email:preview) and dev emails
+/.email-outbox/

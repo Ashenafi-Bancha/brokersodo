@@ -31,6 +31,23 @@ export const phoneSchema = z
     return n;
   });
 
+/** Optional email for confirmation emails. Empty → null. */
+export const optionalEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254, "email.invalid")
+  .optional()
+  .nullable()
+  .transform((v, ctx) => {
+    if (!v) return null;
+    if (!z.string().email().safeParse(v).success) {
+      ctx.addIssue({ code: "custom", message: "email.invalid" });
+      return z.NEVER;
+    }
+    return v;
+  });
+
 export const nameSchema = z.string().trim().min(2, "name.min").max(80, "name.max");
 
 /** Accepts numbers or strings like "1,200,000" / "250k". */

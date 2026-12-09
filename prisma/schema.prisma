@@ -247,6 +247,8 @@ model Inquiry {
   listing          Listing?      @relation(fields: [listingId], references: [id], onDelete: SetNull)
   name             String
   phone            String
+  /// Optional. Gets confirmation emails when set.
+  email            String?
   message          String?
   preferredContact ContactMethod @default(CALL)
   /// e.g. listing, contact, home
@@ -268,6 +270,8 @@ model PropertySubmission {
   id              String           @id @default(cuid())
   name            String
   phone           String
+  /// Optional. Gets confirmation emails when set.
+  email           String?
   categoryId      String?
   category        Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   dealType        DealType
@@ -298,6 +302,8 @@ model WantedRequest {
   id          String           @id @default(cuid())
   name        String
   phone       String
+  /// Optional. Gets confirmation emails when set.
+  email       String?
   categoryId  String?
   category    Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   dealType    DealType
@@ -370,6 +376,8 @@ model SiteSettings {
   telegramChannel  String?
   whatsappNumber   String   @default("+251900000000")
   email            String?
+  /// Staff addresses that get an alert email for every new form, sign-up and post
+  alertEmails      String[] @default([])
   addressEn        String?
   addressAm        String?
   mapLat           Float    @default(6.8556)
@@ -487,6 +495,7 @@ model JobPost {
   // ---- PRIVATE: staff only. Never select on public routes. ----
   contactName  String
   contactPhone String
+  contactEmail String?
   staffNotes   String?
   rejectReason String?
 
@@ -521,6 +530,8 @@ model JobApplication {
   job        JobPost           @relation(fields: [jobId], references: [id], onDelete: Cascade)
   name       String
   phone      String
+  /// Optional. Gets confirmation emails when set.
+  email      String?
   education  String
   field      String?
   experience Int               @default(0)
@@ -543,6 +554,8 @@ model JobSeeker {
   id             String          @id @default(cuid())
   name           String
   phone          String
+  /// Optional. Gets confirmation emails when set.
+  email          String?
   /// GRADUATE or SKILLED
   seekerType     String
   profession     String
@@ -601,6 +614,8 @@ model TalentRequest {
   employerName String
   contactName  String
   phone        String
+  /// Optional. Gets confirmation emails when set.
+  email        String?
   message      String?
   status       TalentRequestStatus @default(NEW)
   notes        String?
@@ -666,6 +681,8 @@ model Tutor {
   // ---- PRIVATE: staff only. Never select on public routes. ----
   fullName     String
   phone        String
+  /// Optional. Gets confirmation emails when set.
+  email        String?
   staffNotes   String?
   rejectReason String?
 
@@ -689,6 +706,8 @@ model TutorRequest {
   tutor         Tutor?             @relation(fields: [tutorId], references: [id], onDelete: SetNull)
   name          String
   phone         String
+  /// Optional. Gets confirmation emails when set.
+  email         String?
   subject       String
   level         String
   mode          String
@@ -764,6 +783,8 @@ model Member {
   name         String
   /// Normalised +2519…/+2517…; the sign-in name
   phone        String    @unique
+  /// Optional. Gets confirmation emails when set.
+  email        String?
   passwordHash String
   isActive     Boolean   @default(true)
   lastLoginAt  DateTime?
@@ -883,6 +904,8 @@ model WantedResponse {
   wanted    WantedRequest @relation(fields: [wantedId], references: [id], onDelete: Cascade)
   name      String
   phone     String
+  /// Optional. Gets confirmation emails when set.
+  email     String?
   message   String?
   status    InquiryStatus @default(NEW)
   notes     String?
@@ -918,6 +941,8 @@ model Store {
   description  String      @default("")
   /// Public business contact (it is a business, not a private person)
   phone        String
+  /// Optional. Gets confirmation emails when set.
+  email        String?
   telegram     String?
   whatsapp     String?
   areaId       String?
@@ -1089,6 +1114,8 @@ model GovOfficeReport {
   message   String
   name      String?
   phone     String?
+  /// Optional. Gets confirmation emails when set.
+  email     String?
   resolved  Boolean   @default(false)
   createdAt DateTime  @default(now())
 

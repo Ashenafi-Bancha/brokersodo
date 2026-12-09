@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { clientFingerprint, rateLimit } from "@/lib/rate-limit";
 import { storeImage, trustedPhoto, UploadError, type StoredImage } from "@/lib/storage";
 import { createVideoUpload, verifiedVideo, type VideoTicket } from "@/lib/storage/video";
+import { sendNotice } from "@/lib/email/notify";
+import { formatETB } from "@/lib/format";
 import { contactSchema, inquirySchema, submissionSchema, wantedSchema, wantedResponseSchema } from "@/lib/validators/public-forms";
 import { parseAttributeSchema, validateAttributes } from "@/lib/validators/attribute-schema";
 import type { Prisma } from "@prisma/client";
@@ -38,15 +40,17 @@ export async function createInquiryAction(input: unknown): Promise<PublicActionR
     let ref: string | undefined;
     let listingId: string | null = null;
     let brokerId: string | null = null;
+    let listing: { title: string; slug: string } | null = null;
     if (parsed.data.listingId) {
       const l = await db.listing.findFirst({
         where: { id: parsed.data.listingId, status: { in: ["PUBLISHED", "UNDER_NEGOTIATION", "RESERVED", "SOLD", "RENTED"] } },
-        select: { id: true, refCode: true, assignedBrokerId: true },
+        select: { id: true, refCode: true, titleEn: true, slug: true, assignedBrokerId: true },
       });
       if (l) {
         listingId = l.id;
         ref = l.refCode;
         brokerId = l.assignedBrokerId;
+        listing = { title: l.titleEn, slug: l.slug };
       }
     }
     await db.inquiry.create({
@@ -54,11 +58,19 @@ export async function createInquiryAction(input: unknown): Promise<PublicActionR
         listingId,
         name: parsed.data.name,
         phone: parsed.data.phone,
+        email: parsed.data.email,
         message: parsed.data.message || null,
         preferredContact: parsed.data.preferredContact,
         source: parsed.data.source,
         assignedBrokerId: brokerId,
       },
+    });
+    sendNotice({
+      event: "inquiry",
+      person: { name: parsed.data.name, phone: parsed.data.phone, email: parsed.data.email },
+      ref,
+      details: { ref, title: listing?.title, message: parsed.data.message, contactBy: parsed.data.preferredContact },
+      userPath: listing ? `/listings/${listing.slug}` : undefined,
     });
     return { ok: true, data: { ref } };
   } catch (e) {
@@ -77,10 +89,16 @@ export async function createContactMessageAction(input: unknown): Promise<Public
       data: {
         name: parsed.data.name,
         phone: parsed.data.phone,
+        email: parsed.data.email,
         message: parsed.data.message,
         preferredContact: parsed.data.preferredContact,
         source: "contact",
       },
+    });
+    sendNotice({
+      event: "contact",
+      person: { name: parsed.data.name, phone: parsed.data.phone, email: parsed.data.email },
+      details: { message: parsed.data.message, contactBy: parsed.data.preferredContact },
     });
     return { ok: true };
   } catch (e) {
@@ -97,19 +115,31 @@ export async function createWantedAction(input: unknown): Promise<PublicActionRe
   const d = parsed.data;
   try {
     const [cat, area] = await Promise.all([
-      d.categoryId ? db.category.findUnique({ where: { id: d.categoryId }, select: { id: true } }) : null,
-      d.areaId ? db.area.findUnique({ where: { id: d.areaId }, select: { id: true } }) : null,
+      d.categoryId ? db.category.findUnique({ where: { id: d.categoryId }, select: { id: true, nameEn: true } }) : null,
+      d.areaId ? db.area.findUnique({ where: { id: d.areaId }, select: { id: true, nameEn: true } }) : null,
     ]);
     await db.wantedRequest.create({
       data: {
         name: d.name,
         phone: d.phone,
+        email: d.email,
         categoryId: cat?.id ?? null,
         dealType: d.dealType,
         description: d.description,
         budgetMin: d.budgetMin,
         budgetMax: d.budgetMax,
         areaId: area?.id ?? null,
+      },
+    });
+    sendNotice({
+      event: "wanted",
+      person: { name: d.name, phone: d.phone, email: d.email },
+      details: {
+        category: cat?.nameEn,
+        deal: d.dealType === "RENT" ? "Rent" : "Buy",
+        budget: budgetText(d.budgetMin, d.budgetMax),
+        area: area?.nameEn,
+        message: d.description,
       },
     });
     return { ok: true };
@@ -151,18 +181,19 @@ export async function createSubmissionAction(input: unknown): Promise<PublicActi
   if (await limited("submission", 4, 60 * 30)) return { ok: false, error: "rateLimited" };
   const d = parsed.data;
   try {
-    const cat = await db.category.findFirst({ where: { id: d.categoryId, isActive: true }, select: { id: true, attributeSchema: true } });
+    const cat = await db.category.findFirst({ where: { id: d.categoryId, isActive: true }, select: { id: true, nameEn: true, attributeSchema: true } });
     if (!cat) return { ok: false, error: "invalid", fieldErrors: { categoryId: ["category.required"] } };
     // Public submissions: keep only values that match the schema (don't enforce "required").
     const fields = parseAttributeSchema(cat.attributeSchema).map((f) => ({ ...f, required: false }));
     const attrs = validateAttributes(fields, d.attributes);
-    const area = d.areaId ? await db.area.findUnique({ where: { id: d.areaId }, select: { id: true } }) : null;
+    const area = d.areaId ? await db.area.findUnique({ where: { id: d.areaId }, select: { id: true, nameEn: true } }) : null;
     // Only accept photos our own storage produced.
     const photos = d.photos.map(trustedPhoto).filter((p) => p !== null);
     await db.propertySubmission.create({
       data: {
         name: d.name,
         phone: d.phone,
+        email: d.email,
         categoryId: cat.id,
         dealType: d.dealType,
         rentPeriod: d.rentPeriod,
@@ -175,6 +206,18 @@ export async function createSubmissionAction(input: unknown): Promise<PublicActi
         // Only a finished upload in our storage, checked for size and type.
         videoFile: await verifiedVideo(d.videoFile),
         isNegotiable: d.isNegotiable,
+      },
+    });
+    sendNotice({
+      event: "submission",
+      person: { name: d.name, phone: d.phone, email: d.email },
+      ref: d.title,
+      details: {
+        title: d.title,
+        category: cat.nameEn,
+        deal: d.dealType === "RENT" ? "Rent" : "Sale",
+        price: d.expectedPrice != null ? formatETB(d.expectedPrice) + (d.isNegotiable ? " (negotiable)" : "") : null,
+        area: area?.nameEn,
       },
     });
     return { ok: true };
@@ -194,10 +237,17 @@ export async function createWantedResponseAction(input: unknown): Promise<Public
   try {
     const w = await db.wantedRequest.findFirst({ where: { id: d.wantedId, isPublic: true, status: "OPEN" }, select: { id: true } });
     if (!w) return { ok: false, error: "generic" };
-    await db.wantedResponse.create({ data: { wantedId: w.id, name: d.name, phone: d.phone, message: d.message || null } });
+    await db.wantedResponse.create({ data: { wantedId: w.id, name: d.name, phone: d.phone, email: d.email, message: d.message || null } });
+    sendNotice({ event: "wantedResponse", person: { name: d.name, phone: d.phone, email: d.email }, details: { message: d.message } });
     return { ok: true };
   } catch (e) {
     console.error("[wanted response]", e);
     return { ok: false, error: "generic" };
   }
+}
+
+function budgetText(min: number | null, max: number | null): string | null {
+  if (min == null && max == null) return null;
+  if (min != null && max != null) return `${formatETB(min)} – ${formatETB(max)}`;
+  return min != null ? `from ${formatETB(min)}` : `up to ${formatETB(max)}`;
 }

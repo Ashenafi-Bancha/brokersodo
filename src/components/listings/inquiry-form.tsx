@@ -9,6 +9,7 @@ import { Field, Honeypot, Input, Textarea } from "@/components/ui/form-controls"
 import { inquirySchema, type InquiryInput } from "@/lib/validators/public-forms";
 import { createInquiryAction } from "@/server/actions/public";
 import { useFormError } from "@/components/forms/use-form-error";
+import { EmailField } from "@/components/forms/email-field";
 import { CONTACT_METHODS } from "@/lib/validators/common";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ export function InquiryForm({ listingId, refCode, idPrefix = "inq" }: { listingI
   const [serverError, setServerError] = React.useState<string | null>(null);
   const form = useForm<InquiryInput>({
     resolver: zodResolver(inquirySchema),
-    defaultValues: { listingId, name: "", phone: "", message: "", preferredContact: "CALL", source: listingId ? "listing" : "home", website: "" },
+    defaultValues: { listingId, name: "", phone: "", email: "", message: "", preferredContact: "CALL", source: listingId ? "listing" : "home", website: "" },
   });
   const { register, handleSubmit, formState, setError, watch, setValue, reset } = form;
   const preferred = watch("preferredContact");
@@ -79,6 +80,7 @@ export function InquiryForm({ listingId, refCode, idPrefix = "inq" }: { listingI
           {...register("phone")}
         />
       </Field>
+      <EmailField id={id("email")} registration={register("email")} error={formState.errors.email?.message} />
       <Field id={id("message")} label={t("message")} optionalLabel={t("optional")} error={err(formState.errors.message?.message)}>
         <Textarea id={id("message")} rows={3} placeholder={t("messagePlaceholder")} {...register("message")} />
       </Field>

@@ -51,7 +51,7 @@ export async function endOtherMemberSessions(memberId: string) {
   await db.memberSession.deleteMany({ where: { memberId, ...(token ? { id: { not: hashToken(token) } } : {}) } });
 }
 
-export type CurrentMember = { id: string; name: string; phone: string };
+export type CurrentMember = { id: string; name: string; phone: string; email: string | null };
 
 /** The signed-in member for this request, or null. Re-checks the database on every request. */
 export const getMember = cache(async (): Promise<CurrentMember | null> => {
@@ -59,10 +59,10 @@ export const getMember = cache(async (): Promise<CurrentMember | null> => {
   if (!token || token.length > 100) return null;
   const s = await db.memberSession.findUnique({
     where: { id: hashToken(token) },
-    select: { expiresAt: true, member: { select: { id: true, name: true, phone: true, isActive: true } } },
+    select: { expiresAt: true, member: { select: { id: true, name: true, phone: true, email: true, isActive: true } } },
   });
   if (!s || s.expiresAt < new Date() || !s.member.isActive) return null;
-  return { id: s.member.id, name: s.member.name, phone: s.member.phone };
+  return { id: s.member.id, name: s.member.name, phone: s.member.phone, email: s.member.email };
 });
 
 /** For account pages: send visitors to sign in, then back here. */

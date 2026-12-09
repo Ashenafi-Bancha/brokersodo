@@ -1,5 +1,6 @@
 "use server";
 import { db } from "@/lib/db";
+import { sendNotice } from "@/lib/email/notify";
 import { clientFingerprint, rateLimit } from "@/lib/rate-limit";
 import { officeReportSchema } from "@/lib/validators/offices";
 import type { PublicActionResult } from "./public";
@@ -17,9 +18,15 @@ export async function reportOfficeAction(input: unknown): Promise<PublicActionRe
   const fp = await clientFingerprint();
   if (!(await rateLimit(`office-report:${fp}`, 5, 60 * 30)).ok) return { ok: false, error: "rateLimited" };
   try {
-    const office = await db.govOffice.findFirst({ where: { id: d.officeId, isActive: true }, select: { id: true } });
+    const office = await db.govOffice.findFirst({ where: { id: d.officeId, isActive: true }, select: { id: true, nameEn: true } });
     if (!office) return { ok: false, error: "generic" };
-    await db.govOfficeReport.create({ data: { officeId: office.id, message: d.message, name: d.name ?? null, phone: d.phone ?? null } });
+    await db.govOfficeReport.create({ data: { officeId: office.id, message: d.message, name: d.name ?? null, phone: d.phone ?? null, email: d.email } });
+    sendNotice({
+      event: "officeReport",
+      person: { name: d.name ?? "", phone: d.phone, email: d.email },
+      ref: office.nameEn,
+      details: { office: office.nameEn, message: d.message },
+    });
     return { ok: true };
   } catch (e) {
     console.error("[office report]", e);

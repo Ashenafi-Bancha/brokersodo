@@ -2,6 +2,8 @@
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
+import { formatETB } from "@/lib/format";
+import { pretty, sendNotice } from "@/lib/email/notify";
 import { getMember } from "@/lib/member-auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { listingSlug, nextRefCode } from "@/lib/ref-code";
@@ -68,6 +70,7 @@ export async function saveMyStoreAction(input: unknown): Promise<PublicActionRes
     tagline: d.tagline,
     description: d.description,
     phone: d.phone,
+    email: d.email ?? me.email,
     telegram: d.telegram,
     whatsapp,
     areaId,
@@ -87,17 +90,24 @@ export async function saveMyStoreAction(input: unknown): Promise<PublicActionRes
     });
     refresh(existing.slug);
   } else {
-    await db.$transaction(async (tx) => {
-      const refCode = await nextRefCode(tx, "S");
-      await tx.store.create({ data: { ...data, memberId: me.id, refCode, slug: listingSlug(d.name, refCode) } });
+    const refCode = await db.$transaction(async (tx) => {
+      const ref = await nextRefCode(tx, "S");
+      await tx.store.create({ data: { ...data, memberId: me.id, refCode: ref, slug: listingSlug(d.name, ref) } });
+      return ref;
     });
     refresh();
+    sendNotice({
+      event: "store",
+      person: { name: me.name, phone: d.phone, email: data.email },
+      ref: d.name,
+      details: { store: d.name, ref: refCode, category: pretty(d.type) },
+    });
   }
   return { ok: true };
 }
 
 async function myStore(memberId: string) {
-  return db.store.findUnique({ where: { memberId }, select: { id: true, slug: true } });
+  return db.store.findUnique({ where: { memberId }, select: { id: true, slug: true, name: true } });
 }
 
 export async function saveMyStoreItemAction(input: unknown): Promise<PublicActionResult> {
@@ -126,6 +136,11 @@ export async function saveMyStoreItemAction(input: unknown): Promise<PublicActio
   } else {
     if ((await db.storeItem.count({ where: { storeId: store.id } })) >= MAX_STORE_ITEMS) return { ok: false, error: "tooManyItems" };
     await db.storeItem.create({ data: { ...data, storeId: store.id } });
+    sendNotice({
+      event: "storeItem",
+      person: { name: me.name, phone: me.phone, email: me.email },
+      details: { store: store.name, item: d.name, price: d.price != null ? formatETB(d.price) : d.priceNote },
+    });
   }
   refresh(store.slug);
   return { ok: true };

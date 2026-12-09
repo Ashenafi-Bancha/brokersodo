@@ -1,3 +1,4 @@
+import { optionalEmailSchema } from "./common";
 import { z } from "zod";
 import { OFFICE_CATEGORIES } from "@/lib/offices";
 
@@ -77,6 +78,7 @@ export const officeReportSchema = z.object({
   message: z.string().trim().min(10, "message.min").max(1500, "message.max"),
   name: z.string().trim().max(80).optional().transform((v) => v || undefined),
   phone: z.string().trim().max(30).optional().transform((v) => v || undefined),
+  email: optionalEmailSchema,
   website: z.string().optional(),
 });
 export type OfficeReportInput = z.input<typeof officeReportSchema>;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { honeypotSchema, nameSchema, optionalString, phoneSchema, priceSchema } from "./common";
+import { honeypotSchema, nameSchema, optionalString, phoneSchema, priceSchema, optionalEmailSchema } from "./common";
 import {
   EDUCATION_LEVELS,
   JOB_AUDIENCES,
@@ -115,6 +115,7 @@ export const jobPostSchema = z
     deadline: deadlineSchema,
     contactName: nameSchema,
     contactPhone: phoneSchema,
+    contactEmail: optionalEmailSchema,
     consent,
     website: honeypotSchema,
   })
@@ -125,6 +126,7 @@ export const applicationSchema = z.object({
   jobId: z.string().min(1).max(40),
   name: nameSchema,
   phone: phoneSchema,
+  email: optionalEmailSchema,
   education: choice(EDUCATION_LEVELS),
   field: optionalString(120),
   experience: smallInt(40),
@@ -138,6 +140,7 @@ export type ApplicationInput = z.input<typeof applicationSchema>;
 export const seekerSchema = z.object({
   name: nameSchema,
   phone: phoneSchema,
+  email: optionalEmailSchema,
   seekerType: choice(SEEKER_TYPES),
   profession: text(2, 120, "profession"),
   sector: catalogKey,
@@ -166,6 +169,7 @@ const pickSome = <T extends readonly [string, ...string[]]>(list: T, max: number
 export const tutorSchema = z.object({
   fullName: nameSchema,
   phone: phoneSchema,
+  email: optionalEmailSchema,
   subjects: catalogKeys(6),
   levels: pickSome(TUTOR_LEVELS, 6),
   modes: pickSome(TUTOR_MODES, 3),
@@ -187,6 +191,7 @@ export const tutorRequestSchema = z.object({
   tutorId: optionalString(40),
   name: nameSchema,
   phone: phoneSchema,
+  email: optionalEmailSchema,
   subject: catalogKey,
   level: choice(TUTOR_LEVELS),
   mode: choice(TUTOR_MODES),
@@ -202,6 +207,7 @@ export const tutorReviewSchema = z.object({
   tutorId: z.string().min(1).max(40),
   name: nameSchema,
   phone: phoneSchema,
+  email: optionalEmailSchema,
   rating: z.coerce.number().int().min(1, "rating.required").max(5, "rating.required"),
   comment: text(10, 1000, "review"),
   consent,
@@ -214,6 +220,7 @@ export const talentRequestSchema = z.object({
   employerName: text(2, 120, "employer"),
   contactName: nameSchema,
   phone: phoneSchema,
+  email: optionalEmailSchema,
   message: optionalString(1000),
   website: honeypotSchema,
 });

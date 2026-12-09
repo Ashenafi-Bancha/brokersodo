@@ -19,7 +19,8 @@
     "brand": "node scripts/generate-brand.mjs",
     "db:add-samples": "tsx prisma/add-samples.ts",
     "db:seed:launch": "tsx prisma/seed.ts --launch",
-    "db:add-job-samples": "tsx prisma/add-job-samples.ts"
+    "db:add-job-samples": "tsx prisma/add-job-samples.ts",
+    "email:preview": "tsx scripts/email-preview.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -46,6 +47,7 @@
     "@radix-ui/react-switch": "^1.4.1",
     "@radix-ui/react-tabs": "^1.2.1",
     "@radix-ui/react-tooltip": "^1.4.1",
+    "@react-email/components": "^1.0.12",
     "@tanstack/react-table": "^8.21.3",
     "bcryptjs": "^3.0.3",
     "browser-image-compression": "^2.0.2",
@@ -64,6 +66,7 @@
     "react-hook-form": "^7.92.0",
     "react-leaflet": "^5.0.0",
     "recharts": "^2.15.4",
+    "resend": "^6.43.1",
     "sanitize-html": "^2.18.2",
     "server-only": "^0.0.1",
     "sharp": "0.35.5",

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CATALOG_KEY } from "@/lib/jobs-catalog";
-import { honeypotSchema, nameSchema, optionalString, phoneSchema } from "./common";
+import { honeypotSchema, nameSchema, optionalString, phoneSchema, optionalEmailSchema } from "./common";
 
 /** 8+ characters with at least one letter and one number; bcrypt reads at most 72 bytes. */
 export const passwordSchema = z
@@ -13,6 +13,7 @@ export const signUpSchema = z
   .object({
     name: nameSchema,
     phone: phoneSchema,
+    email: optionalEmailSchema,
     password: passwordSchema,
     confirm: z.string(),
     terms: z.boolean().refine((v) => v === true, "consent.required"),
@@ -36,7 +37,7 @@ export const changePasswordSchema = z
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "password.mismatch" });
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 
-export const accountNameSchema = z.object({ name: nameSchema });
+export const accountNameSchema = z.object({ name: nameSchema, email: optionalEmailSchema });
 
 export const companySchema = z.object({
   name: z.string().trim().min(2, "employer.min").max(120, "employer.max"),

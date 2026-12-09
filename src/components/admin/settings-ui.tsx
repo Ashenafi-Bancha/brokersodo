@@ -55,6 +55,16 @@ export function SettingsForm({ initial, sections = ["contact", "homepage", "soci
               <Field id="email" label="Email" optionalLabel="optional" error={e.email?.message}>
                 <Input id="email" type="email" {...register("email")} />
               </Field>
+              <Field
+                id="alertEmails"
+                label="Alert emails (staff)"
+                optionalLabel="private"
+                hint="Who gets an email for every new form, sign-up, property, job and store. Separate with commas. Empty = the email above."
+                error={e.alertEmails?.message}
+                className="sm:col-span-2"
+              >
+                <Input id="alertEmails" type="text" inputMode="email" autoComplete="off" placeholder="owner@gmail.com, broker@gmail.com" {...register("alertEmails")} />
+              </Field>
               <Field id="phonePrimary" label="Main phone" required error={e.phonePrimary?.message}>
                 <Input id="phonePrimary" type="tel" {...register("phonePrimary")} />
               </Field>

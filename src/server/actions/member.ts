@@ -5,6 +5,7 @@ import { getMember } from "@/lib/member-auth";
 import { areActiveValues } from "@/lib/catalog";
 import { CV_MAX_BYTES } from "@/lib/cv-access";
 import { notify } from "@/lib/notify";
+import { pretty, sendNotice } from "@/lib/email/notify";
 import { rateLimit } from "@/lib/rate-limit";
 import { listingSlug, nextRefCode } from "@/lib/ref-code";
 import { deadlineFromDate, splitSkills } from "@/lib/jobs-catalog";
@@ -48,6 +49,7 @@ export async function saveMyTalentAction(input: unknown): Promise<PublicActionRe
     name: d.name,
     // The profile always uses the account's phone, so nobody can list someone else's number.
     phone: me.phone,
+    email: d.email ?? me.email,
     seekerType: d.seekerType,
     profession: d.profession,
     sector: d.sector,
@@ -73,6 +75,12 @@ export async function saveMyTalentAction(input: unknown): Promise<PublicActionRe
     await db.jobSeeker.update({ where: { id: existing.id }, data: { ...data, ...(recheck ? { status: "NEW", isVerified: false } : {}) } });
   } else {
     await db.jobSeeker.create({ data: { ...data, memberId: me.id } });
+    sendNotice({
+      event: "seeker",
+      person: { name: d.name, phone: me.phone, email: data.email },
+      details: { role: d.profession, category: pretty(d.sector) },
+      userPath: "/account",
+    });
   }
   return done();
 }
@@ -92,6 +100,7 @@ export async function saveMyTutorAction(input: unknown): Promise<PublicActionRes
     displayName,
     fullName: d.fullName,
     phone: me.phone,
+    email: d.email ?? me.email,
     subjects: d.subjects,
     levels: d.levels,
     modes: d.modes,
@@ -113,6 +122,12 @@ export async function saveMyTutorAction(input: unknown): Promise<PublicActionRes
     await db.$transaction(async (tx) => {
       const refCode = await nextRefCode(tx, "T");
       await tx.tutor.create({ data: { ...data, refCode, slug: listingSlug(`${displayName} tutor`, refCode), memberId: me.id } });
+    });
+    sendNotice({
+      event: "tutor",
+      person: { name: d.fullName, phone: me.phone, email: data.email },
+      details: { subject: pretty(d.subjects), level: pretty(d.levels) },
+      userPath: "/account",
     });
   }
   return done();
@@ -205,6 +220,7 @@ export async function postMyJobAction(input: unknown): Promise<PublicActionResul
         deadline: d.deadline ? deadlineFromDate(d.deadline) : null,
         contactName: me.name,
         contactPhone: me.phone,
+        contactEmail: me.email,
         memberId: me.id,
         companyId: company.id,
       },
@@ -212,6 +228,13 @@ export async function postMyJobAction(input: unknown): Promise<PublicActionResul
     });
   });
   revalidatePath("/[locale]/account", "layout");
+  sendNotice({
+    event: "jobPost",
+    person: { name: me.name, phone: me.phone, email: me.email },
+    ref: job.refCode,
+    details: { ref: job.refCode, job: d.title, employer: company.name, category: pretty(d.sector) },
+    userPath: "/account",
+  });
   return { ok: true, data: { ref: job.refCode } };
 }
 
@@ -315,9 +338,9 @@ export async function deleteMyCvAction(): Promise<PublicActionResult> {
 }
 
 /** Prefill for forms on cached public pages (talent "Ask to connect"). */
-export async function myContactPrefillAction(): Promise<{ name?: string; phone?: string; company?: string }> {
+export async function myContactPrefillAction(): Promise<{ name?: string; phone?: string; email?: string; company?: string }> {
   const me = await getMember();
   if (!me) return {};
   const company = await db.company.findUnique({ where: { memberId: me.id }, select: { name: true } });
-  return { name: me.name, phone: me.phone.replace(/^\+251/, "0"), company: company?.name };
+  return { name: me.name, phone: me.phone.replace(/^\+251/, "0"), email: me.email ?? undefined, company: company?.name };
 }

@@ -16,6 +16,7 @@ import { deadlineFromDate, splitSkills } from "@/lib/jobs-catalog";
 import { getMember } from "@/lib/member-auth";
 import { areActiveValues } from "@/lib/catalog";
 import { notify } from "@/lib/notify";
+import { pretty, sendNotice } from "@/lib/email/notify";
 
 const badChoice = { ok: false as const, error: "invalid", fieldErrors: { _: ["required"] } };
 import type { PublicActionResult } from "./public";
@@ -76,9 +77,16 @@ export async function createJobPostAction(input: unknown): Promise<PublicActionR
           deadline: d.deadline ? deadlineFromDate(d.deadline) : null,
           contactName: d.contactName,
           contactPhone: d.contactPhone,
+          contactEmail: d.contactEmail,
         },
         select: { refCode: true },
       });
+    });
+    sendNotice({
+      event: "jobPost",
+      person: { name: d.contactName, phone: d.contactPhone, email: d.contactEmail },
+      ref: job.refCode,
+      details: { ref: job.refCode, job: d.title, employer: d.employerName, category: pretty(d.sector) },
     });
     return { ok: true, data: { ref: job.refCode } };
   } catch (e) {
@@ -97,16 +105,18 @@ export async function applyToJobAction(input: unknown): Promise<PublicActionResu
   try {
     const job = await db.jobPost.findFirst({
       where: { id: d.jobId, status: "PUBLISHED", OR: [{ deadline: null }, { deadline: { gte: new Date() } }] },
-      select: { id: true, title: true, memberId: true },
+      select: { id: true, title: true, refCode: true, memberId: true },
     });
     if (!job) return { ok: false, error: "jobClosed" };
     const me = await getMember();
+    const email = d.email ?? me?.email ?? null;
     await db.jobApplication.create({
       data: {
         memberId: me?.id ?? null,
         jobId: job.id,
         name: d.name,
         phone: d.phone,
+        email,
         education: d.education,
         field: d.field,
         experience: d.experience ?? 0,
@@ -115,6 +125,13 @@ export async function applyToJobAction(input: unknown): Promise<PublicActionResu
       },
     });
     await notify(job.memberId, "NEW_APPLICANT", { title: job.title }, `/account/employer/jobs/${job.id}`);
+    sendNotice({
+      event: "jobApplication",
+      person: { name: d.name, phone: d.phone, email },
+      ref: job.refCode,
+      details: { job: job.title, ref: job.refCode },
+      userPath: me ? "/account" : "/jobs",
+    });
     return { ok: true };
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { ok: true };
@@ -136,6 +153,7 @@ export async function createSeekerAction(input: unknown): Promise<PublicActionRe
       data: {
         name: d.name,
         phone: d.phone,
+        email: d.email,
         seekerType: d.seekerType,
         profession: d.profession,
         sector: d.sector,
@@ -155,6 +173,11 @@ export async function createSeekerAction(input: unknown): Promise<PublicActionRe
         displayName: d.name.split(/\s+/)[0].slice(0, 40),
         areaId: await validArea(d.areaId),
       },
+    });
+    sendNotice({
+      event: "seeker",
+      person: { name: d.name, phone: d.phone, email: d.email },
+      details: { role: d.profession, category: pretty(d.sector) },
     });
     return { ok: true };
   } catch (e) {
@@ -184,6 +207,7 @@ export async function createTutorAction(input: unknown): Promise<PublicActionRes
           displayName,
           fullName: d.fullName,
           phone: d.phone,
+          email: d.email,
           subjects: d.subjects,
           levels: d.levels,
           modes: d.modes,
@@ -198,6 +222,11 @@ export async function createTutorAction(input: unknown): Promise<PublicActionRes
           areaId,
         },
       });
+    });
+    sendNotice({
+      event: "tutor",
+      person: { name: d.fullName, phone: d.phone, email: d.email },
+      details: { subject: pretty(d.subjects), level: pretty(d.levels) },
     });
     return { ok: true };
   } catch (e) {
@@ -215,14 +244,16 @@ export async function createTutorRequestAction(input: unknown): Promise<PublicAc
   if (await limited("tutor-request", 6, 60 * 30)) return { ok: false, error: "rateLimited" };
   if (!(await areActiveValues("subject", d.subject))) return { ...badChoice, fieldErrors: { subject: ["required"] } };
   try {
-    const tutor = d.tutorId ? await db.tutor.findFirst({ where: { id: d.tutorId, status: "ACTIVE" }, select: { id: true } }) : null;
+    const tutor = d.tutorId ? await db.tutor.findFirst({ where: { id: d.tutorId, status: "ACTIVE" }, select: { id: true, displayName: true } }) : null;
     const me = await getMember();
+    const email = d.email ?? me?.email ?? null;
     await db.tutorRequest.create({
       data: {
         memberId: me?.id ?? null,
         tutorId: tutor?.id ?? null,
         name: d.name,
         phone: d.phone,
+        email,
         subject: d.subject,
         level: d.level,
         mode: d.mode,
@@ -231,6 +262,11 @@ export async function createTutorRequestAction(input: unknown): Promise<PublicAc
         budget: d.budget,
         message: d.message,
       },
+    });
+    sendNotice({
+      event: "tutorRequest",
+      person: { name: d.name, phone: d.phone, email },
+      details: { subject: pretty(d.subject), level: pretty(d.level), tutor: tutor?.displayName, message: d.message },
     });
     return { ok: true };
   } catch (e) {
@@ -251,7 +287,7 @@ export async function createTutorReviewAction(input: unknown): Promise<PublicAct
   if (d.website) return botOk;
   if (await limited("tutor-review", 3, 60 * 60)) return { ok: false, error: "rateLimited" };
   try {
-    const tutor = await db.tutor.findFirst({ where: { id: d.tutorId, status: "ACTIVE" }, select: { id: true } });
+    const tutor = await db.tutor.findFirst({ where: { id: d.tutorId, status: "ACTIVE" }, select: { id: true, displayName: true } });
     if (!tutor) return { ok: false, error: "generic" };
     const match = await db.tutorRequest.findFirst({
       where: { tutorId: tutor.id, phone: d.phone, status: { in: ["MATCHED", "COMPLETED"] } },
@@ -271,6 +307,11 @@ export async function createTutorReviewAction(input: unknown): Promise<PublicAct
       create: { tutorId: tutor.id, phone: d.phone, ...data },
       update: data,
     });
+    sendNotice({
+      event: "tutorReview",
+      person: { name: d.name, phone: d.phone, email: d.email },
+      details: { tutor: tutor.displayName, rating: `${d.rating} / 5`, message: d.comment },
+    });
     return { ok: true };
   } catch (e) {
     console.error("[tutor review]", e);
@@ -286,11 +327,17 @@ export async function createTalentRequestAction(input: unknown): Promise<PublicA
   if (d.website) return botOk;
   if (await limited("talent-request", 6, 60 * 30)) return { ok: false, error: "rateLimited" };
   try {
-    const seeker = await db.jobSeeker.findFirst({ where: { id: d.seekerId, visibility: "PUBLIC", status: "ACTIVE" }, select: { id: true } });
+    const seeker = await db.jobSeeker.findFirst({ where: { id: d.seekerId, visibility: "PUBLIC", status: "ACTIVE" }, select: { id: true, displayName: true, profession: true } });
     if (!seeker) return { ok: false, error: "generic" };
     const me = await getMember();
+    const email = d.email ?? me?.email ?? null;
     await db.talentRequest.create({
-      data: { memberId: me?.id ?? null, seekerId: seeker.id, employerName: d.employerName, contactName: d.contactName, phone: d.phone, message: d.message },
+      data: { memberId: me?.id ?? null, seekerId: seeker.id, employerName: d.employerName, contactName: d.contactName, phone: d.phone, email, message: d.message },
+    });
+    sendNotice({
+      event: "talentRequest",
+      person: { name: d.contactName, phone: d.phone, email },
+      details: { employer: d.employerName, role: [seeker.displayName, seeker.profession].filter(Boolean).join(" · "), message: d.message },
     });
     return { ok: true };
   } catch (e) {

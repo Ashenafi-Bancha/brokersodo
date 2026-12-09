@@ -23,7 +23,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
     <ScopedIntl namespaces={["account", "form"]}>
       <div className="grid max-w-3xl gap-6">
         <Panel title={t("yourName")}>
-          <NameForm name={me.name} />
+          <NameForm name={me.name} email={me.email} />
           <p className="mt-3 text-sm text-muted">{t("phoneFixed", { phone: me.phone.replace(/^\+251/, "0") })}</p>
         </Panel>
         <Panel title={t("changePassword")}>

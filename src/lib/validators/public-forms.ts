@@ -7,6 +7,7 @@ import {
   nameSchema,
   optionalString,
   phoneSchema,
+  optionalEmailSchema,
   priceSchema,
 } from "./common";
 
@@ -15,6 +16,7 @@ export const inquirySchema = z.object({
   listingId: z.string().max(40).optional().nullable(),
   name: nameSchema,
   phone: phoneSchema,
+  email: optionalEmailSchema,
   message: z.string().trim().max(1000, "message.max").optional().default(""),
   preferredContact: z.enum(CONTACT_METHODS).default("CALL"),
   source: z.enum(["listing", "contact", "home"]).default("listing"),
@@ -44,6 +46,7 @@ export const submissionSchema = z
     isNegotiable: z.boolean().optional().default(false),
     name: nameSchema,
     phone: phoneSchema,
+    email: optionalEmailSchema,
     website: honeypotSchema,
   })
   .transform((v) => ({ ...v, rentPeriod: v.dealType === "RENT" ? (v.rentPeriod ?? "MONTH") : null }));
@@ -53,6 +56,7 @@ export const wantedResponseSchema = z.object({
   wantedId: z.string().min(1).max(40),
   name: nameSchema,
   phone: phoneSchema,
+  email: optionalEmailSchema,
   message: z.string().trim().max(1000).optional().default(""),
   website: honeypotSchema,
 });
@@ -62,6 +66,7 @@ export const wantedSchema = z
   .object({
     name: nameSchema,
     phone: phoneSchema,
+    email: optionalEmailSchema,
     categoryId: optionalString(40),
     dealType: z.enum(DEAL_TYPES),
     description: z.string().trim().min(10, "description.min").max(1500, "description.max"),
@@ -79,6 +84,7 @@ export type WantedInput = z.input<typeof wantedSchema>;
 export const contactSchema = z.object({
   name: nameSchema,
   phone: phoneSchema,
+  email: optionalEmailSchema,
   message: z.string().trim().min(5, "message.min").max(1500, "message.max"),
   preferredContact: z.enum(CONTACT_METHODS).default("CALL"),
   website: honeypotSchema,

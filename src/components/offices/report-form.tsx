@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Flag, Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Honeypot, Input, Textarea } from "@/components/ui/form-controls";
+import { EmailField } from "@/components/forms/email-field";
 import { ServerError, Success } from "@/components/forms/simple-forms";
 import { useFormError } from "@/components/forms/use-form-error";
 import { officeReportSchema, type OfficeReportInput } from "@/lib/validators/offices";
@@ -20,7 +21,7 @@ export function OfficeReportForm({ officeId }: { officeId: string }) {
   const [serverError, setServerError] = React.useState<string | null>(null);
   const { register, handleSubmit, formState, setError } = useForm<OfficeReportInput>({
     resolver: zodResolver(officeReportSchema),
-    defaultValues: { officeId, message: "", name: "", phone: "", website: "" },
+    defaultValues: { officeId, message: "", name: "", phone: "", email: "", website: "" },
   });
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);
@@ -58,6 +59,7 @@ export function OfficeReportForm({ officeId }: { officeId: string }) {
               <Input id="r-phone" type="tel" inputMode="tel" autoComplete="tel" {...register("phone")} />
             </Field>
           </div>
+          <EmailField id="r-email" registration={register("email")} error={formState.errors.email?.message} />
           <ServerError msg={serverError} />
           <Button type="submit" disabled={formState.isSubmitting} className="self-start">
             {formState.isSubmitting ? <Loader2 className="animate-spin" /> : <Send />} {t("send")}

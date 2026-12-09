@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Honeypot, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { EmailField } from "./email-field";
 import { useFormError } from "./use-form-error";
 import { contactSchema, wantedResponseSchema, wantedSchema, type ContactInput, type WantedInput, type WantedResponseInput } from "@/lib/validators/public-forms";
 import { CONTACT_METHODS } from "@/lib/validators/common";
@@ -41,7 +42,7 @@ export function WantedForm({ categories, areas }: { categories: { id: string; na
   const [serverError, setServerError] = React.useState<string | null>(null);
   const { register, handleSubmit, formState, setError, watch, setValue } = useForm<WantedInput>({
     resolver: zodResolver(wantedSchema),
-    defaultValues: { name: "", phone: "", categoryId: "", dealType: "SALE", description: "", budgetMin: "", budgetMax: "", areaId: "", website: "" },
+    defaultValues: { name: "", phone: "", email: "", categoryId: "", dealType: "SALE", description: "", budgetMin: "", budgetMax: "", areaId: "", website: "" },
   });
   const deal = watch("dealType");
   const onSubmit = handleSubmit(async (values) => {
@@ -106,6 +107,7 @@ export function WantedForm({ categories, areas }: { categories: { id: string; na
         <Field id="w-phone" label={tf("phone")} required hint={tf("phoneHint")} error={err(e.phone?.message)}>
           <Input id="w-phone" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={!!e.phone} {...register("phone")} />
         </Field>
+        <EmailField id="w-email" registration={register("email")} error={e.email?.message} />
       </div>
       <ServerError msg={serverError} />
       <Button type="submit" disabled={formState.isSubmitting} className="self-start">
@@ -123,7 +125,7 @@ export function ContactForm() {
   const [serverError, setServerError] = React.useState<string | null>(null);
   const { register, handleSubmit, formState, setError, watch, setValue } = useForm<ContactInput>({
     resolver: zodResolver(contactSchema),
-    defaultValues: { name: "", phone: "", message: "", preferredContact: "CALL", website: "" },
+    defaultValues: { name: "", phone: "", email: "", message: "", preferredContact: "CALL", website: "" },
   });
   const pref = watch("preferredContact");
   const onSubmit = handleSubmit(async (values) => {
@@ -145,6 +147,7 @@ export function ContactForm() {
         <Field id="c-phone" label={tf("phone")} required hint={tf("phoneHint")} error={err(e.phone?.message)}>
           <Input id="c-phone" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={!!e.phone} {...register("phone")} />
         </Field>
+        <EmailField id="c-email" registration={register("email")} error={e.email?.message} />
       </div>
       <Field id="c-msg" label={tf("message")} required error={err(e.message?.message)}>
         <Textarea id="c-msg" rows={4} aria-invalid={!!e.message} {...register("message")} />
@@ -172,7 +175,7 @@ export function WantedResponseForm({ wantedId }: { wantedId: string }) {
   const t = useTranslations("wanted");
   const tf = useTranslations("form");
   const err = useFormError();
-  const form = useForm<WantedResponseInput>({ resolver: zodResolver(wantedResponseSchema), defaultValues: { wantedId, name: "", phone: "", message: "", website: "" } });
+  const form = useForm<WantedResponseInput>({ resolver: zodResolver(wantedResponseSchema), defaultValues: { wantedId, name: "", phone: "", email: "", message: "", website: "" } });
   const { register, formState } = form;
   const [done, setDone] = React.useState(false);
   const [serverError, setServerError] = React.useState<string | null>(null);
@@ -194,6 +197,7 @@ export function WantedResponseForm({ wantedId }: { wantedId: string }) {
         <Field id={`wr-phone-${wantedId}`} label={tf("phone")} required hint={tf("phoneHint")} error={err(e.phone?.message)}>
           <Input id={`wr-phone-${wantedId}`} type="tel" inputMode="tel" autoComplete="tel" {...register("phone")} />
         </Field>
+        <EmailField id={`wr-email-${wantedId}`} registration={register("email")} error={e.email?.message} />
       </div>
       <Field id={`wr-msg-${wantedId}`} label={t("responseMessage")} optionalLabel={tf("optional")}>
         <Textarea id={`wr-msg-${wantedId}`} rows={2} placeholder={t("responsePlaceholder")} {...register("message")} />

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { GraduationCap, Loader2, Lock, Users, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Honeypot, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { EmailField } from "./email-field";
 import { ServerError, Success } from "./simple-forms";
 import { ChipGroup, ConsentBox, FormSection, useSubmit } from "./form-kit";
 import {
@@ -93,6 +94,7 @@ export function JobPostForm({ areas, member }: { areas: Opt[]; member?: { compan
       deadline: "",
       contactName: member?.name ?? "",
       contactPhone: member?.phone ?? "",
+      contactEmail: "",
       consent: false,
       website: "",
     },
@@ -195,6 +197,7 @@ export function JobPostForm({ areas, member }: { areas: Opt[]; member?: { compan
           <Field id="jp-cphone" label={t("contactPhone")} required hint={t("contactHint")} error={err(e.contactPhone?.message)}>
             <Input id="jp-cphone" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={!!e.contactPhone} {...register("contactPhone")} />
           </Field>
+          <EmailField id="jp-cemail" registration={register("contactEmail")} error={e.contactEmail?.message} />
         </div>
         <ConsentBox id="jp-consent" label={t("consentPost")} error={err(e.consent?.message)} {...register("consent")} />
       </FormSection>
@@ -214,7 +217,7 @@ export function ApplyForm({ jobId }: { jobId: string }) {
   const tf = useTranslations("form");
   const form = useForm<ApplicationInput>({
     resolver: zodResolver(applicationSchema),
-    defaultValues: { jobId, name: "", phone: "", education: "" as ApplicationInput["education"], field: "", experience: "", skills: "", message: "", consent: false, website: "" },
+    defaultValues: { jobId, name: "", phone: "", email: "", education: "" as ApplicationInput["education"], field: "", experience: "", skills: "", message: "", consent: false, website: "" },
   });
   const { register, formState, setValue, getValues } = form;
   const { onSubmit, done, serverError, err } = useSubmit(form, applyToJobAction);
@@ -245,6 +248,7 @@ export function ApplyForm({ jobId }: { jobId: string }) {
       <Field id="ap-phone" label={tf("phone")} required hint={tf("phoneHint")} error={err(e.phone?.message)}>
         <Input id="ap-phone" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={!!e.phone} {...register("phone")} />
       </Field>
+      <EmailField id="ap-email" registration={register("email")} error={e.email?.message} />
       <Field id="ap-edu" label={t("education")} required error={err(e.education?.message)}>
         <CatalogSelect id="ap-edu" group="education" list={EDUCATION_LEVELS} placeholder="—" aria-invalid={!!e.education} {...register("education")} />
       </Field>
@@ -283,7 +287,7 @@ export function SeekerForm({ areas, defaultType, member, initial }: { areas: Opt
     resolver: zodResolver(seekerSchema),
     defaultValues: {
       name: "",
-      phone: "",
+      phone: "", email: "",
       seekerType: defaultType ?? "GRADUATE",
       profession: "",
       sector: "" as SeekerInput["sector"],
@@ -331,6 +335,7 @@ export function SeekerForm({ areas, defaultType, member, initial }: { areas: Opt
         <Field id="sk-phone" label={tf("phone")} required hint={tf("phoneHint")} error={err(e.phone?.message)}>
           <Input id="sk-phone" type="tel" inputMode="tel" autoComplete="tel" readOnly={!!member} aria-invalid={!!e.phone} {...register("phone")} />
         </Field>
+        <EmailField id="sk-email" registration={register("email")} error={e.email?.message} />
         <Field id="sk-prof" label={t("profession")} required error={err(e.profession?.message)}>
           <Input id="sk-prof" placeholder={t("professionPlaceholder")} aria-invalid={!!e.profession} {...register("profession")} />
         </Field>
@@ -406,7 +411,7 @@ export function TalentRequestForm({ seekerId }: { seekerId: string }) {
   const tf = useTranslations("form");
   const form = useForm<TalentRequestInput>({
     resolver: zodResolver(talentRequestSchema),
-    defaultValues: { seekerId, employerName: "", contactName: "", phone: "", message: "", website: "" },
+    defaultValues: { seekerId, employerName: "", contactName: "", phone: "", email: "", message: "", website: "" },
   });
   const { register, formState, setValue, getValues } = form;
   const { onSubmit, done, serverError, err } = useSubmit(form, createTalentRequestAction);
@@ -418,6 +423,7 @@ export function TalentRequestForm({ seekerId }: { seekerId: string }) {
         if (p.company && !getValues("employerName")) setValue("employerName", p.company);
         if (p.name && !getValues("contactName")) setValue("contactName", p.name);
         if (p.phone && !getValues("phone")) setValue("phone", p.phone);
+        if (p.email && !getValues("email")) setValue("email", p.email);
       })
       .catch(() => {});
     return () => {
@@ -438,6 +444,7 @@ export function TalentRequestForm({ seekerId }: { seekerId: string }) {
       <Field id="tr-phone" label={tf("phone")} required hint={tf("phoneHint")} error={err(e.phone?.message)}>
         <Input id="tr-phone" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={!!e.phone} {...register("phone")} />
       </Field>
+      <EmailField id="tr-email" registration={register("email")} error={e.email?.message} />
       <Field id="tr-msg" label={t("requestMessage")} optionalLabel={tf("optional")}>
         <Textarea id="tr-msg" rows={3} placeholder={t("requestPlaceholder")} {...register("message")} />
       </Field>

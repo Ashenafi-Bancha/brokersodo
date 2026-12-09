@@ -2,6 +2,7 @@
 import { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { sendNotice } from "@/lib/email/notify";
 import { clientFingerprint, rateLimit } from "@/lib/rate-limit";
 import {
   checkMemberPassword,
@@ -30,10 +31,11 @@ export async function signUpAction(input: unknown): Promise<PublicActionResult> 
   if (!(await rateLimit(`member-signup:${fp}`, 20, 60 * 60)).ok) return { ok: false, error: "rateLimited" };
   try {
     const member = await db.member.create({
-      data: { name: d.name, phone: d.phone, passwordHash: await hashMemberPassword(d.password), lastLoginAt: new Date() },
+      data: { name: d.name, phone: d.phone, email: d.email, passwordHash: await hashMemberPassword(d.password), lastLoginAt: new Date() },
       select: { id: true },
     });
     await startMemberSession(member.id);
+    sendNotice({ event: "account", person: { name: d.name, phone: d.phone, email: d.email } });
     return { ok: true };
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
@@ -80,6 +82,7 @@ export async function changePasswordAction(input: unknown): Promise<PublicAction
   }
   await db.member.update({ where: { id: me.id }, data: { passwordHash: await hashMemberPassword(parsed.data.password) } });
   await endOtherMemberSessions(me.id);
+  sendNotice({ event: "passwordChanged", person: { name: me.name, phone: me.phone, email: me.email } });
   return { ok: true };
 }
 
@@ -88,6 +91,6 @@ export async function updateAccountNameAction(input: unknown): Promise<PublicAct
   if (!me) return { ok: false, error: "signIn" };
   const parsed = accountNameSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid", fieldErrors: fieldErrors(parsed.error.issues) };
-  await db.member.update({ where: { id: me.id }, data: { name: parsed.data.name } });
+  await db.member.update({ where: { id: me.id }, data: { name: parsed.data.name, email: parsed.data.email } });
   return { ok: true };
 }

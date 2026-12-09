@@ -330,10 +330,14 @@
       "cvNotPdf": "Only PDF files can be uploaded.",
       "noStore": "Save your store details first.",
       "tooManyItems": "A store can have up to 300 items.",
-      "telegram_invalid": "Enter a Telegram username like @mycafe"
+      "telegram_invalid": "Enter a Telegram username like @mycafe",
+      "email_invalid": "Enter a valid email address, like name@gmail.com"
     },
     "savedTitle": "Saved",
-    "saveChanges": "Save changes"
+    "saveChanges": "Save changes",
+    "email": "Email",
+    "emailHint": "We send you a confirmation at this address.",
+    "emailAccountHint": "For confirmations and account notices. We never show it publicly."
   },
   "inquiry": {
     "title": "Send an inquiry",

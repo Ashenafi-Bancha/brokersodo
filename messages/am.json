@@ -330,10 +330,14 @@
       "cvNotPdf": "የPDF ፋይሎች ብቻ ይጫናሉ።",
       "noStore": "መጀመሪያ የመደብርዎን መረጃ ያስቀምጡ።",
       "tooManyItems": "አንድ መደብር እስከ 300 ዕቃዎች ሊኖሩት ይችላል።",
-      "telegram_invalid": "የቴሌግራም ስም ያስገቡ፣ ለምሳሌ @mycafe"
+      "telegram_invalid": "የቴሌግራም ስም ያስገቡ፣ ለምሳሌ @mycafe",
+      "email_invalid": "ትክክለኛ የኢሜይል አድራሻ ያስገቡ (ለምሳሌ name@gmail.com)"
     },
     "savedTitle": "ተቀምጧል",
-    "saveChanges": "ለውጦችን አስቀምጥ"
+    "saveChanges": "ለውጦችን አስቀምጥ",
+    "email": "ኢሜይል",
+    "emailHint": "ማረጋገጫ ወደዚህ አድራሻ እንልካለን።",
+    "emailAccountHint": "ለማረጋገጫና ለመለያ ማሳወቂያዎች። በይፋ አናሳየውም።"
   },
   "inquiry": {
     "title": "ጥያቄ ይላኩ",

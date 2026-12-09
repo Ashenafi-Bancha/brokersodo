@@ -8,6 +8,7 @@ import { ImagePlus, Loader2, Pencil, Plus, Sparkles, Trash2, X } from "lucide-re
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { EmailField } from "@/components/forms/email-field";
 import { ServerError } from "@/components/forms/simple-forms";
 import { useFormError } from "@/components/forms/use-form-error";
 import { STORE_TYPES, type StoreImage } from "@/lib/stores";
@@ -93,7 +94,7 @@ export function StoreForm({ areas, initial }: { areas: Opt[]; initial?: Partial<
   const router = useRouter();
   const form = useForm<StoreInput>({
     resolver: zodResolver(storeSchema),
-    defaultValues: { name: "", type: "" as StoreInput["type"], tagline: "", description: "", phone: "", telegram: "", whatsapp: "", areaId: "", address: "", openingHours: "", logo: null, cover: null, ...initial },
+    defaultValues: { name: "", type: "" as StoreInput["type"], tagline: "", description: "", phone: "", email: "", telegram: "", whatsapp: "", areaId: "", address: "", openingHours: "", logo: null, cover: null, ...initial },
   });
   const { register, formState, watch, setValue } = form;
   const [saved, setSaved] = React.useState(false);
@@ -142,6 +143,7 @@ export function StoreForm({ areas, initial }: { areas: Opt[]; initial?: Partial<
         <Field id="st-phone" label={t("phone")} required hint={t("phoneHint")} error={err(e.phone?.message)}>
           <Input id="st-phone" type="tel" inputMode="tel" aria-invalid={!!e.phone} {...register("phone")} />
         </Field>
+        <EmailField id="st-email" registration={register("email")} error={e.email?.message} />
         <Field id="st-wa" label="WhatsApp" optionalLabel={tf("optional")} error={err(e.whatsapp?.message)}>
           <Input id="st-wa" type="tel" inputMode="tel" {...register("whatsapp")} />
         </Field>

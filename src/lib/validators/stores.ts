@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { STORE_TYPES } from "@/lib/stores";
-import { optionalString, phoneSchema, priceSchema } from "./common";
+import { optionalString, phoneSchema, priceSchema, optionalEmailSchema } from "./common";
 
 const imageSchema = z
   .object({
@@ -36,6 +36,7 @@ export const storeSchema = z.object({
   tagline: optionalString(120),
   description: z.string().trim().max(3000, "description.max").optional().default(""),
   phone: phoneSchema,
+  email: optionalEmailSchema,
   telegram,
   whatsapp: z
     .string()

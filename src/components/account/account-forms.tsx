@@ -7,6 +7,7 @@ import { Bookmark, BookmarkCheck, FileText, Loader2, Trash2, Upload } from "luci
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Honeypot, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { EmailField } from "@/components/forms/email-field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ServerError, Success } from "@/components/forms/simple-forms";
 import { ConsentBox, useSubmit } from "@/components/forms/form-kit";
@@ -83,7 +84,7 @@ export function SignUpForm({ next, signInHref, termsHref }: { next: string; sign
   const tf = useTranslations("form");
   const form = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { name: "", phone: "", password: "", confirm: "", terms: false, website: "" },
+    defaultValues: { name: "", phone: "", email: "", password: "", confirm: "", terms: false, website: "" },
   });
   const { register, formState } = form;
   const { onSubmit, done, serverError, err } = useSubmit(form, signUpAction);
@@ -100,6 +101,7 @@ export function SignUpForm({ next, signInHref, termsHref }: { next: string; sign
       <Field id="su-phone" label={tf("phone")} required hint={t("phoneLoginHint")} error={err(e.phone?.message)}>
         <Input id="su-phone" type="tel" inputMode="tel" autoComplete="username" aria-invalid={!!e.phone} {...register("phone")} />
       </Field>
+      <EmailField id="su-email" registration={register("email")} error={e.email?.message} hint={tf("emailAccountHint")} />
       <Field id="su-pw" label={t("password")} required hint={t("passwordHint")} error={err(e.password?.message)}>
         <PasswordInput id="su-pw" autoComplete="new-password" aria-invalid={!!e.password} {...register("password")} />
       </Field>
@@ -133,22 +135,23 @@ export function SignUpForm({ next, signInHref, termsHref }: { next: string; sign
   );
 }
 
-export function NameForm({ name }: { name: string }) {
+export function NameForm({ name, email }: { name: string; email: string | null }) {
   const t = useTranslations("account");
   const tf = useTranslations("form");
   const router = useRouter();
-  const form = useForm<{ name: string }>({ resolver: zodResolver(accountNameSchema), defaultValues: { name } });
+  const form = useForm<{ name: string; email?: string | null }>({ resolver: zodResolver(accountNameSchema), defaultValues: { name, email: email ?? "" } });
   const { onSubmit, done, serverError, err } = useSubmit(form, updateAccountNameAction);
   React.useEffect(() => {
     if (done) router.refresh();
   }, [done, router]);
   const e = form.formState.errors;
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <Field id="ac-name" label={tf("name")} error={err(e.name?.message)} className="flex-1">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
+      <Field id="ac-name" label={tf("name")} error={err(e.name?.message)}>
         <Input id="ac-name" autoComplete="name" {...form.register("name")} />
       </Field>
-      <Button type="submit" variant="secondary" disabled={form.formState.isSubmitting}>
+      <EmailField id="ac-email" registration={form.register("email")} error={e.email?.message} hint={tf("emailAccountHint")} />
+      <Button type="submit" variant="secondary" disabled={form.formState.isSubmitting} className="self-start">
         {done ? t("saved") : tf("saveChanges")}
       </Button>
       <ServerError msg={serverError} />

@@ -9,6 +9,7 @@ import { Check, ChevronLeft, ChevronRight, ImagePlus, Loader2, Lock, PartyPopper
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Honeypot, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { EmailField } from "./email-field";
 import { CategoryIcon } from "@/components/layout/brand";
 import { AttributeFields } from "./attribute-fields";
 import { useFormError } from "./use-form-error";
@@ -38,7 +39,7 @@ export function SellForm({ categories, areas }: { categories: Cat[]; areas: Area
 
   const form = useForm<SubmissionInput>({
     resolver: zodResolver(submissionSchema),
-    defaultValues: { categoryId: "", dealType: "SALE", rentPeriod: "MONTH", title: "", details: "", attributes: {}, expectedPrice: "", areaId: "", photos: [], videoFile: "", isNegotiable: false, name: "", phone: "", website: "" },
+    defaultValues: { categoryId: "", dealType: "SALE", rentPeriod: "MONTH", title: "", details: "", attributes: {}, expectedPrice: "", areaId: "", photos: [], videoFile: "", isNegotiable: false, name: "", phone: "", email: "", website: "" },
     mode: "onTouched",
   });
   const { register, watch, setValue, trigger, formState, control, handleSubmit, setError } = form;
@@ -318,6 +319,7 @@ export function SellForm({ categories, areas }: { categories: Cat[]; areas: Area
                 <Field id="s-phone" label={tf("phone")} required hint={tf("phoneHint")} error={err(formState.errors.phone?.message)}>
                   <Input id="s-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="09…" aria-invalid={!!formState.errors.phone} {...register("phone")} />
                 </Field>
+                <EmailField id="s-email" registration={register("email")} error={formState.errors.email?.message} />
                 <p className="flex items-start gap-2 rounded-btn bg-bg-2 p-3 text-sm text-fg-2">
                   <Lock className="mt-0.5 size-4 shrink-0 text-sold" /> {t("privacyNote")}
                 </p>

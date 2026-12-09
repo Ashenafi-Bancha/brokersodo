@@ -253,6 +253,23 @@ export const settingsSchema = z.object({
     .nullable()
     .transform((v) => v || null)
     .refine((v) => !v || z.string().email().safeParse(v).success, "Invalid email"),
+  /** Who gets staff alert emails: addresses separated by commas, spaces or new lines. */
+  alertEmails: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((v, ctx) => {
+      const list = (Array.isArray(v) ? v : (v ?? "").split(/[\s,;]+/)).map((x) => x.trim().toLowerCase()).filter(Boolean);
+      const bad = list.find((x) => !z.string().email().safeParse(x).success);
+      if (bad) {
+        ctx.addIssue({ code: "custom", message: `"${bad}" is not a valid email` });
+        return z.NEVER;
+      }
+      if (list.length > 10) {
+        ctx.addIssue({ code: "custom", message: "Up to 10 addresses" });
+        return z.NEVER;
+      }
+      return [...new Set(list)];
+    }),
   addressEn: optionalString(200),
   addressAm: optionalString(200),
   mapLat: z.coerce.number().min(-90).max(90),

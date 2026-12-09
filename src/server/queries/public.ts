@@ -15,8 +15,10 @@ import {
 /* ---------------- Site settings ---------------- */
 
 export const getSiteSettings = cache(async () => {
-  const s = await db.siteSettings.findUnique({ where: { id: "site" } });
-  return s ?? (await db.siteSettings.create({ data: { id: "site" } }));
+  // Staff alert addresses stay private: they never go to public pages.
+  const omit = { alertEmails: true } as const;
+  const s = await db.siteSettings.findUnique({ where: { id: "site" }, omit });
+  return s ?? (await db.siteSettings.create({ data: { id: "site" }, omit }));
 });
 export type SiteSettingsData = Awaited<ReturnType<typeof getSiteSettings>>;
 

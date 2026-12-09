@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Loader2, Lock, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Honeypot, Input, Select, Textarea } from "@/components/ui/form-controls";
+import { EmailField } from "./email-field";
 import { ServerError, Success } from "./simple-forms";
 import { ChipGroup, ConsentBox, FormSection, useSubmit } from "./form-kit";
 import { tutorRequestSchema, tutorReviewSchema, tutorSchema, type TutorInput, type TutorRequestInput, type TutorReviewInput } from "@/lib/validators/jobs";
@@ -46,7 +47,7 @@ export function TutorJoinForm({ areas, member, initial }: { areas: Opt[]; member
     resolver: zodResolver(tutorSchema),
     defaultValues: {
       fullName: "",
-      phone: "",
+      phone: "", email: "",
       subjects: [],
       levels: [],
       modes: ["HOME"],
@@ -118,6 +119,7 @@ export function TutorJoinForm({ areas, member, initial }: { areas: Opt[]; member
           <Field id="tj-phone" label={tf("phone")} required hint={tf("phoneHint")} error={err(e.phone?.message)}>
             <Input id="tj-phone" type="tel" inputMode="tel" autoComplete="tel" readOnly={!!member} aria-invalid={!!e.phone} {...register("phone")} />
           </Field>
+          <EmailField id="tj-email" registration={register("email")} error={e.email?.message} />
         </div>
         <ConsentBox id="tj-consent" label={t("consentTutor")} error={err(e.consent?.message)} {...register("consent")} />
       </FormSection>
@@ -155,7 +157,7 @@ export function TutorRequestForm({
     defaultValues: {
       tutorId: tutor?.id ?? "",
       name: "",
-      phone: "",
+      phone: "", email: "",
       subject: (defaults?.subject ?? (subjects.length === 1 ? subjects[0] : "")) as TutorRequestInput["subject"],
       level: (defaults?.level ?? (levels.length === 1 ? levels[0] : "")) as TutorRequestInput["level"],
       mode: (defaults?.mode ?? modes[0]) as TutorRequestInput["mode"],
@@ -212,6 +214,7 @@ export function TutorRequestForm({
         <Field id="tr-phone" label={tf("phone")} required hint={tf("phoneHint")} error={err(e.phone?.message)}>
           <Input id="tr-phone" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={!!e.phone} {...register("phone")} />
         </Field>
+        <EmailField id="tr-email" registration={register("email")} error={e.email?.message} />
       </div>
       <ServerError msg={serverError} />
       <Button type="submit" block={compact} size={compact ? "default" : "lg"} disabled={formState.isSubmitting} className={compact ? undefined : "self-start"}>
@@ -228,7 +231,7 @@ export function TutorReviewForm({ tutorId }: { tutorId: string }) {
   const tf = useTranslations("form");
   const form = useForm<TutorReviewInput>({
     resolver: zodResolver(tutorReviewSchema),
-    defaultValues: { tutorId, name: "", phone: "", rating: 0, comment: "", consent: false, website: "" },
+    defaultValues: { tutorId, name: "", phone: "", email: "", rating: 0, comment: "", consent: false, website: "" },
   });
   const { register, formState, watch, setValue } = form;
   const { onSubmit, done, serverError, err } = useSubmit(form, createTutorReviewAction);
@@ -269,6 +272,7 @@ export function TutorReviewForm({ tutorId }: { tutorId: string }) {
         <Field id="rv-phone" label={tf("phone")} required hint={t("reviewPhoneHint")} error={err(e.phone?.message)}>
           <Input id="rv-phone" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={!!e.phone} {...register("phone")} />
         </Field>
+        <EmailField id="rv-email" registration={register("email")} error={e.email?.message} />
       </div>
       <ConsentBox id="rv-consent" label={t("consentReview")} error={err(e.consent?.message)} {...register("consent")} />
       <ServerError msg={serverError} />
