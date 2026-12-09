@@ -1,5 +1,6 @@
 import "server-only";
-import sharp, { type Metadata } from "sharp";
+import type { Metadata } from "sharp";
+import sharp from "@/lib/sharp";
 import { localStorage } from "./local";
 import { s3Env, s3IdFromUrl, s3Storage } from "./s3";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, type StorageProvider, type StoredImage } from "./types";

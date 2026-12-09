@@ -2,7 +2,7 @@ import "server-only";
 import { mkdir, writeFile, unlink, copyFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import sharp from "sharp";
+import sharp from "@/lib/sharp";
 import type { StorageProvider } from "./types";
 
 /**

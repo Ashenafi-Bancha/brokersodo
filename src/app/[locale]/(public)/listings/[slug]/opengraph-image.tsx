@@ -2,7 +2,7 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import sharp from "sharp";
+import sharp from "@/lib/sharp";
 import { getListingBySlug } from "@/server/queries/public";
 import { formatETB, rentSuffix } from "@/lib/format";
 import { isStoredVariant, variantUrl } from "@/lib/image";

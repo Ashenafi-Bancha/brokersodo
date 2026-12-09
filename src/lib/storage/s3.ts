@@ -3,7 +3,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import sharp from "sharp";
+import sharp from "@/lib/sharp";
 import { IMAGE_WIDTHS } from "@/lib/image";
 import type { StorageProvider, StoredImage } from "./types";
 
@@ -12,9 +12,6 @@ import type { StorageProvider, StoredImage } from "./types";
  * Each upload creates watermarked public sizes plus one clean original. The original's
  * name is derived with a server secret, so it cannot be guessed from a public photo URL.
  */
-sharp.cache(false);
-sharp.concurrency(1);
-
 const ID = /^(listings|submissions|stores)\/[0-9a-f-]{36}$/;
 const LARGEST = IMAGE_WIDTHS[IMAGE_WIDTHS.length - 1];
 

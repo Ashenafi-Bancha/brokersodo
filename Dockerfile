@@ -23,6 +23,8 @@ RUN npx esbuild prisma/seed.ts --bundle --platform=node --target=node22 --format
 FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOME=/tmp
+# glibc otherwise keeps one memory arena per thread, and sharp/libvips memory fragments over time.
+ENV MALLOC_ARENA_MAX=2
 RUN npm install --prefix /opt/prisma --omit=dev --no-audit --no-fund prisma@6.19.3 \
   && chown -R node:node /opt/prisma
 COPY --from=builder --chown=node:node /app/public ./public

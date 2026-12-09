@@ -19,4 +19,6 @@ if [ -n "$SEED_ADMIN_EMAIL" ] && [ -n "$SEED_ADMIN_PASSWORD" ]; then
   node /app/launch-seed.cjs --launch || echo "Launch setup failed. See the message above." >&2
 fi
 
-exec node --max-old-space-size="${NODE_HEAP_MB:-320}" server.js
+# 512Mi container: a 256 MB heap leaves room for Prisma, sharp and Node itself.
+# Override with NODE_HEAP_MB in the app variables if needed.
+exec node --max-old-space-size="${NODE_HEAP_MB:-256}" server.js

@@ -15,6 +15,8 @@ const dockerBuild = process.env.DOCKER_BUILD === "1";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Rendered pages cached in memory (default 50 MB). The container has 512Mi in all.
+  cacheMaxMemorySize: 32 * 1024 * 1024,
   // Large server-only SDKs are loaded from node_modules at run time instead of bundled:
   // it keeps the build under the build server's memory limit.
   serverExternalPackages: ["@anthropic-ai/sdk", "@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner"],
