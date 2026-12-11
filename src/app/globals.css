@@ -255,6 +255,67 @@
     transform: translateX(4px);
   }
 }
+/* Opening screen on phones and the installed app (components/layout/app-splash.tsx). */
+#bs-splash {
+  display: none;
+}
+@media (max-width: 767px), (display-mode: standalone) {
+  #bs-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: #ffffff;
+    transition: opacity 0.4s ease;
+  }
+}
+#bs-splash img {
+  width: auto;
+  height: 96px;
+  animation: bs-look 1.2s ease-in-out infinite;
+}
+.bs-splash-road {
+  position: relative;
+  width: 120px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-yellow-100, #fff3c4);
+}
+.bs-splash-road::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-red-500), var(--color-yellow-500));
+  animation: bs-road 1.2s ease-in-out infinite;
+}
+@keyframes bs-road {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(230%);
+  }
+}
+html[data-splash="out"] #bs-splash {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-splash="off"] #bs-splash {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #bs-splash img,
+  .bs-splash-road::after {
+    animation: none;
+  }
+}
 @keyframes bs-pop {
   0% {
     transform: scale(1);

@@ -10,6 +10,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { ContactFab } from "@/components/layout/contact-fab";
 import { BackToTop, ScrollReveal } from "@/components/layout/motion";
+import { AppSplash } from "@/components/layout/app-splash";
 import { getSiteSettings } from "@/server/queries/public";
 import { telLink, telegramLink, whatsappLink } from "@/lib/contact";
 import { alternates, jsonLdScript } from "@/lib/seo";
@@ -118,6 +119,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} suppressHydrationWarning className={fontVariables}>
       <body className="min-h-dvh">
+        <AppSplash label="BrokerSodo" />
         <NextIntlClientProvider messages={messages}>
           <Providers>
             <a
